@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function ok()  { return request.auth != null && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && me().role != 'none'; }
+    function adm() { return ok() && me().role == 'admin'; }
+    function usr() { return ok() && me().role in ['admin','user']; }
+    match /users/{u} {
+      allow read: if request.auth != null && (request.auth.uid == u || adm());
+      allow write: if adm();
+    }
+    match /mv/{i} { allow read: if ok(); allow create: if usr(); allow update, delete: if adm(); }
+    match /pt/{i} { allow read: if ok(); allow create: if usr(); allow update, delete: if adm(); }
+    match /{c}/{i} {
+      allow read: if ok() && c in ['items','wh','tx','audit'];
+      allow write: if adm() && c in ['items','wh','tx','audit'];
+    }
+  }
+}
