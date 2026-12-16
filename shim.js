@@ -1,7 +1,7 @@
 // ربط النظام بـ Firebase: دخول باسم مستخدم + قاعدة بيانات + صلاحيات
 firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(),fs=firebase.firestore();
-fs.settings({ignoreUndefinedProperties:true});
+fs.settings({ignoreUndefinedProperties:true,experimentalAutoDetectLongPolling:true});
 fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
 const DOM='@wh-system.app',toEm=u=>{u=u.trim().toLowerCase();return u.includes('@')?u:u+DOM},V=()=>document.getElementById('v'),G=i=>document.getElementById(i);
 const RL={admin:'مدير',user:'مستخدم عادي',viewer:'متابع'},UOK=/^[a-z0-9._-]{3,}$/;
@@ -15,8 +15,8 @@ const __authReady=new Promise(res=>{auth.onAuthStateChanged(async u=>{
  ME_USER={id:u.uid,name:s.data().name||u.email,role:s.data().role};
  G('who').textContent=ME_USER.name+' ('+(RL[ME_USER.role]||'')+')';res()})});
 function lo(){auth.signOut().then(()=>location.reload())}
-async function showLogin(){let first=false;try{first=!(await fs.doc('config/setup').get()).exists}catch(e){}
- V().innerHTML=`<div class='card'><b>تسجيل الدخول</b><label>اسم المستخدم<input id='lu' autocomplete='username' autocapitalize='none'></label><label>كلمة المرور<span style='display:flex;gap:6px'><input id='lp' type='password' autocomplete='current-password'><button id='le' type='button'>👁</button></span></label><button class='pri' id='lg2'>دخول</button><div id='lm' class='bad'></div>${first?"<hr><button id='fs' class='pri' style='background:#157347'>أول تشغيل: إنشاء مدير النظام</button>":''}</div>`;
+async function showLogin(){let first=true,ce='';try{first=!(await fs.doc('config/setup').get()).exists}catch(e){ce=e.code||e.message}
+ V().innerHTML=`<div class='card'><b>تسجيل الدخول</b><label>اسم المستخدم<input id='lu' autocomplete='username' autocapitalize='none'></label><label>كلمة المرور<span style='display:flex;gap:6px'><input id='lp' type='password' autocomplete='current-password'><button id='le' type='button'>👁</button></span></label><button class='pri' id='lg2'>دخول</button><div id='lm' class='bad'>${ce?'تنبيه الاتصال بقاعدة البيانات: '+ce:''}</div>${first?"<hr><button id='fs' class='pri' style='background:#157347'>أول تشغيل: إنشاء مدير النظام</button>":''}</div>`;
  G('le').onclick=()=>{const p=G('lp');p.type=p.type=='password'?'text':'password'};
  const go2=async()=>{try{await auth.signInWithEmailAndPassword(toEm(G('lu').value),G('lp').value)}catch(e){G('lm').textContent=(ERR[e.code]||'خطأ')+' ['+(e.code||e.message)+']'}};
  G('lg2').onclick=go2;G('lp').onkeydown=e=>{if(e.key=='Enter')go2()};if(first)G('fs').onclick=showSetup}
